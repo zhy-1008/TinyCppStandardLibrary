@@ -2,3 +2,5 @@ build/
 libcxx/
 .vscode/
 test/
+.clangd
+compile_flags.txt
