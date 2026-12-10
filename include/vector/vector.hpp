@@ -1,11 +1,12 @@
 #ifndef __VECTOR_H_
 #define __VECTOR_H_
 
+#include <cstddef>
 #include "memory/allocator_traits.hpp"
+#include "memory/addressof.hpp"
 #include "iterator/wrap_iter.hpp"
 #include "utility/swap.hpp"
-#include "utility/common.hpp"
-#include "algorithm/move.hpp"
+#include "utility/forward.hpp"
 
 namespace mystd {
 
@@ -91,6 +92,7 @@ public:
         return this->_capacity - this->_begin;
     }
 
+    // TODO val没用到
     void resize(size_type n, value_type val = value_type()) {
         size_t beg_idx = this->_begin - this->_begin;
         size_t end_idx = this->_end - this->_begin;
@@ -155,7 +157,7 @@ public:
         if(this->_end == this->_capacity) {
             _increase_capacity(this->size() + 1);
         }
-        allocator_traits::construct(this->_alloc, this->_end, args);
+        allocator_traits::construct(this->_alloc, this->_end, ::mystd::forward(args)...);
         ++this->_end;
     }
 
@@ -166,7 +168,7 @@ public:
             this->_increase_capacity(this->size() + 1);
         }
         this->_move_range(p);
-        const_pointer cp = std::addressof(val); // TODO std::addressof
+        const_pointer cp = addressof(val);
             // 确认插入元素是否来自同一个vector中，若在则该区间内的元素已经整体向后移动了一位，要将cp向后移动一位 TODO
             // if(std::_is_pointer_in_range())
             //     ++cp;
@@ -209,11 +211,11 @@ public:
     }
 
     void swap(vector<value_type>& x, vector<value_type>& y) {
-        swap(x._begin, y._begin);
-        swap(x._end, y._end);
-        swap(x._capacity, y._capacity);
+        ::mystd::swap(x._begin, y._begin);
+        ::mystd::swap(x._end, y._end);
+        ::mystd::swap(x._capacity, y._capacity);
         // 交换alloc是因为不是只有allocator，也会有自定义alloc的情况，就需要交换alloc
-        swap(x._alloc, y._alloc);
+        ::mystd::swap(x._alloc, y._alloc);
     }
 
 //----------------------------------------内部接口-----------------------------------------    
@@ -229,7 +231,7 @@ private:
     // 扩容,创建新的vector->销毁旧元素->释放旧内存->交换内部指针
     void _increase_capacity(size_t new_size) {
         vector<value_type> new_vect(this->_recommend(new_size));
-        for(i = this->begin(); i != this->_end(); i++) {
+        for(auto i = this->begin(); i != this->_end(); i++) {
             *new_vect._end = *i;
             ++new_vect._end;
             allocator_traits::destroy(this->_alloc, i);

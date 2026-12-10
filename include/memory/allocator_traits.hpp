@@ -1,7 +1,8 @@
 #ifndef __ALLOCATOR_TRAITS_H_
 #define __ALLOCATOR_TRAITS_H_
 
-#include "allocator.hpp"
+#include "memory/allocator.hpp"
+#include "utility/forward.hpp"
 
 namespace mystd {
 
@@ -30,7 +31,7 @@ public:
     template<class... Args>
     static void construct(allocator_type& alloc, pointer p, Args&&... args) {
         // 调用placement new直接在指定内存位置构造对象
-        ::new ((void*)p) value_type(std::forward<Args>(args)...);
+        ::new ((void*)p) value_type(forward<Args>(args)...);
     }
 
     static void destroy(allocator_type& alloc, pointer p) {

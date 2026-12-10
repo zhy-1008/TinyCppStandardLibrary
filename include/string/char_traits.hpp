@@ -1,6 +1,9 @@
 #ifndef __CHAR_TRAITS_H_
 #define __CHAR_TRAITS_H_
 
+#include <cstddef>
+#include <cstring>
+
 namespace mystd {
 
 // 通过char_traits来进行字符类型解耦，算法解耦
@@ -94,7 +97,7 @@ public:
 
     // 移动字符，如果char_type是平凡可复制类型，可以直接调用memmove
     static char* move(char* dst, const char* src, size_t n) {
-        retrun static_cast<char*>(memmove(dst, src, n));
+        return static_cast<char*>(memmove(dst, src, n));
     }
 
     // 查找字符
