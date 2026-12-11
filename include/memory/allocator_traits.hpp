@@ -28,13 +28,14 @@ public:
     }
 
     // allocator_traits的核心价值
-    template<class... Args>
-    static void construct(allocator_type& alloc, pointer p, Args&&... args) {
+    template<class T, class... Args>
+    static void construct(allocator_type&, T* p, Args&&... args) {
         // 调用placement new直接在指定内存位置构造对象
         ::new ((void*)p) value_type(forward<Args>(args)...);
     }
 
-    static void destroy(allocator_type& alloc, pointer p) {
+    template<class T>
+    static void destroy(allocator_type&, T* p) {
         p->~value_type();
     }
 
