@@ -107,7 +107,7 @@ public:
                 allocator_traits::destroy(_alloc, it);
             }
             this->_end = this->_begin + n;
-            this->capacity = this->_begin + n;
+            this->_capacity = this->_begin + n;
         } else if(n == end_idx) { // size不变,cap变为size
             this->_capacity = this->_end;
         } else if(end_idx < n && n <= cap_idx) { // 增加，size与cap变为n
@@ -117,7 +117,7 @@ public:
                 it++;
             }
             this->_end = this->_begin + n;
-            this->capacity = this->_begin + n;
+            this->_capacity = this->_begin + n;
         } else if(cap_idx < n) { // 增加，增容，size与cap变为n
             this->_increase_capacity(n);
             auto it = this->_end;
@@ -126,7 +126,7 @@ public:
                 it++;
             }
             this->_end = this->_begin + n;
-            this->capacity = this->_begin + n;
+            this->_capacity = this->_begin + n;
         }
     }
 
