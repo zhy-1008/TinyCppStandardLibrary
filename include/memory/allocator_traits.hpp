@@ -39,6 +39,11 @@ public:
         p->~value_type();
     }
 
+    // TODO
+    static size_type max_size(allocator_type&) {
+        return 100000;
+    }
+
 };
     
 }
