@@ -31,16 +31,16 @@ public:
     template<class T, class... Args>
     static void construct(allocator_type&, T* p, Args&&... args) {
         // 调用placement new直接在指定内存位置构造对象
-        ::new ((void*)p) value_type(forward<Args>(args)...);
+        ::new ((void*)p) T(forward<Args>(args)...);
     }
 
     template<class T>
     static void destroy(allocator_type&, T* p) {
-        p->~value_type();
+        p->~T();
     }
 
     // TODO
-    static size_type max_size(allocator_type&) {
+    static size_type max_size(const allocator_type&) {
         return 100000;
     }
 

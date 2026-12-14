@@ -20,10 +20,11 @@ public:
     }
 
     // 批量赋值
-    static void assign(char_type* s, size_t n, char_type c) {
+    static char_type* assign(char_type* s, size_t n, char_type c) {
         for(size_t i = 0; i < n; i++) {
             s[i] = c;
         }
+        return s;
     }
 
     // 判断是否相等
@@ -48,21 +49,11 @@ public:
         return 0;
     }
 
-    // 字符串比较，对于char的特化，直接调用memcmp
-    static int compare(const char* s1, const char* s2, size_t n) {
-        return memcmp(s1, s2, n);
-    }
-
     // 字符串长度
     static size_t length(const char_type* s) {
         size_t i = 0;
         while(s[i] != '\0') ++i;
         return i;
-    }
-
-    // 字符串长度，对于char的特化，直接调用strlen
-    static size_t length(const char* s) {
-        return strlen(s);
     }
 
     // 复制字符，不能重叠
@@ -71,11 +62,6 @@ public:
             dst[i] = src[i];
         }
         return dst;
-    }
-
-    // 复制字符，如果char_type是平凡可复制类型，可以直接调用memcpy
-    static char* copy(char* dst, const char* src, size_t n) {
-        return static_cast<char*>(memcpy(dst, src, n));
     }
 
     // 移动字符，可以重叠
@@ -95,11 +81,6 @@ public:
         return dst;
     }
 
-    // 移动字符，如果char_type是平凡可复制类型，可以直接调用memmove
-    static char* move(char* dst, const char* src, size_t n) {
-        return static_cast<char*>(memmove(dst, src, n));
-    }
-
     // 查找字符
     static const char_type* find(const char_type* s, size_t n, const char_type& a) {
         for(size_t i = 0; i < n; i++) {
@@ -107,13 +88,6 @@ public:
             return s + i;
         }
         return nullptr;
-    }
-
-    // 查找字符，对于char的特化，直接调用memchr
-    static const char* find(const char* s, size_t n, const char& a) {
-        if(n == 0) return nullptr;
-
-        return static_cast<const char*>(memchr(s, a, n));
     }
     
     // 文件结束标志
@@ -124,6 +98,37 @@ public:
     // 去除结束标志
     static int_type not_eof(int_type c) {
         return static_cast<int_type>((c == char_traits<char_type>::eof()) ? 0 : c);
+    }
+};
+
+template<>
+class char_traits<char> {
+public:
+    // 字符串比较，对于char的特化，直接调用memcmp
+    static int compare(const char* s1, const char* s2, size_t n) {
+        return memcmp(s1, s2, n);
+    }
+
+    // 字符串长度，对于char的特化，直接调用strlen
+    static size_t length(const char* s) {
+        return strlen(s);
+    }
+
+    // 复制字符，如果char_type是平凡可复制类型，可以直接调用memcpy
+    static char* copy(char* dst, const char* src, size_t n) {
+        return static_cast<char*>(memcpy(dst, src, n));
+    }
+
+    // 移动字符，如果char_type是平凡可复制类型，可以直接调用memmove
+    static char* move(char* dst, const char* src, size_t n) {
+        return static_cast<char*>(memmove(dst, src, n));
+    }
+
+    // 查找字符，对于char的特化，直接调用memchr
+    static const char* find(const char* s, size_t n, const char& a) {
+        if(n == 0) return nullptr;
+
+        return static_cast<const char*>(memchr(s, a, n));
     }
 };
 

@@ -14,7 +14,7 @@ namespace mystd {
 // 这样就可以通过is_const先选出函数类型和引用类型,再通过is_reference排除引用类型
 
 template <class T>
-struct is_function : integral_constant<bool, !is_const<T>::value && !is_reference<T>::value> {
+struct is_function : integral_constant<bool, !is_const<const T>::value && !is_reference<const T>::value> {
 };
 
 

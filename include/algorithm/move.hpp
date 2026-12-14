@@ -8,7 +8,7 @@ namespace mystd {
 template<class InputIterator, class OutputIterator>
 OutputIterator move(InputIterator first, InputIterator last, OutputIterator result) {
     while(first != last) {
-        *result = move(*first);
+        *result = ::mystd::move(*first);
         ++result;
         ++first;
     }

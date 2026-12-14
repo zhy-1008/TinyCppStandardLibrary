@@ -1,6 +1,7 @@
 #ifndef __ALLOCATOR_H_
 #define __ALLOCATOR_H_
 
+#include <cassert>
 #include <cstddef>
 
 namespace mystd {
@@ -24,11 +25,10 @@ public:
 
     pointer allocate(size_type n) {
         if(n > MAX_SIZE) {
-            // log_err("greater max size");
-            return nullptr;
+            assert(0);
         }
-        // 可以通过alignof来进行指定内存对齐数，在C++17中加入
-        return ::operator new(n);
+        // 可以通过alignof来进行指定内存对齐数，在C++17中加入 todo
+        return (pointer)::operator new(n * sizeof(value_type));
     }
 
     void deallocate(pointer p, size_type n) {

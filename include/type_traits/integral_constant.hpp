@@ -8,7 +8,7 @@ namespace mystd {
 
 template <class T, T V>
 struct integral_constant {
-    static T value;
+    static const T value;
 
     using value_type = T;
     using type = integral_constant<T,V>;
@@ -19,7 +19,7 @@ struct integral_constant {
 };
 
 template <class T, T V>
-T integral_constant<T,V>::value = V;
+const T integral_constant<T,V>::value = V;
 
 using true_type = integral_constant<bool, true>;
 using false_type = integral_constant<bool, false>;

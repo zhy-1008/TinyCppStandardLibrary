@@ -1,7 +1,9 @@
 #ifndef __VECTOR_H_
 #define __VECTOR_H_
 
+#include <cassert>
 #include <cstddef>
+#include "memory/allocator.hpp"
 #include "memory/allocator_traits.hpp"
 #include "memory/addressof.hpp"
 #include "iterator/wrap_iter.hpp"
@@ -47,23 +49,48 @@ public:
         for(; this->_end != this->_capacity; ++this->_end) {
             allocator_traits::construct(this->_alloc, this->_end);
         }
-
-        this->_end = this->_begin;
     }
 
-    vector(const vector& other) : _begin(other._begin), _end(other._end), _capacity(other._capacity), _alloc(allocator_type()) {}
+    vector(const vector& other) : _alloc(allocator_type()) {
+        _begin = allocator_traits::allocate(_alloc, other.size());
+        _end = _begin;
+        _capacity = _begin + other.size();
 
-    vector(vector&& other) : _begin(other._begin), _end(other._end), _capacity(other._capacity), _alloc(allocator_type()) {}
+        for(size_type i = 0; _end != _capacity; ++_end) {
+            _end = other._begin + i;
+            i++;
+        }
+    }
+
+    vector(vector&& other) : _alloc(allocator_type()) {
+        _begin = allocator_traits::allocate(_alloc, other.size());
+        _end = _begin;
+        _capacity = _begin + other.size();
+
+        for(size_type i = 0; _end != _capacity; ++_end) {
+            _end = ::mystd::move(other._begin + i);
+            i++;
+        }
+    }
 
     vector& operator=(const vector& other) {
-        this->_begin = other._begin;
-        this->_end = other._end;
-        this->_capacity = other._capacity;
+        if(*this == other)
+            return *this;
+
+        _begin = allocator_traits::allocate(_alloc, other.size());
+        _end = _begin;
+        _capacity = _begin + other.size();
+
+        for(size_type i = 0; _end != _capacity; ++_end) {
+            _end = other._begin + i;
+            i++;
+        }
+        return *this;
     }
 
     ~vector() {
         this->clear();
-        allocator_traits::deallocate(this->_alloc, this->_begin, this->size());
+        allocator_traits::deallocate(this->_alloc, this->_begin, this->capacity());
     }
 
 //----------------------------------------迭代器-------------------------------------------
@@ -157,7 +184,7 @@ public:
         if(this->_end == this->_capacity) {
             _increase_capacity(this->size() + 1);
         }
-        allocator_traits::construct(this->_alloc, this->_end, ::mystd::forward(args)...);
+        allocator_traits::construct(this->_alloc, this->_end, ::mystd::forward<Args>(args)...);
         ++this->_end;
     }
 
@@ -231,12 +258,12 @@ private:
     // 扩容,创建新的vector->销毁旧元素->释放旧内存->交换内部指针
     void _increase_capacity(size_t new_size) {
         vector<value_type> new_vect(this->_recommend(new_size));
-        for(auto i = this->begin(); i != this->_end(); i++) {
+        for(auto i = this->begin(); i != this->end(); ++i) {
             *new_vect._end = *i;
             ++new_vect._end;
             allocator_traits::destroy(this->_alloc, i);
         }
-        allocator_traits::deallocate(this->_alloc, this->_begin, this->size());
+        allocator_traits::deallocate(this->_alloc, &*this->_begin, this->size());
         swap(*this, new_vect);
     }
 

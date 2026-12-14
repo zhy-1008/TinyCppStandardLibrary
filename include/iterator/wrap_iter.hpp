@@ -16,6 +16,7 @@ template <class Iter>
 class wrap_iter {
 public:
     using iterator_type = Iter;
+    using value_type = typename iterator_traits<iterator_type>::value_type;
     using difference_type = typename iterator_traits<iterator_type>::difference_type;
     using pointer = typename iterator_traits<iterator_type>::pointer;
     using reference = typename iterator_traits<iterator_type>::reference;
@@ -46,7 +47,7 @@ public:
         return _iter == other._iter;
     }
 
-    iterator_type bast() const {
+    iterator_type base() const {
         return _iter;
     }
 

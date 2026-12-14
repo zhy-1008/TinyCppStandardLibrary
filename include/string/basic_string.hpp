@@ -78,25 +78,33 @@ private:
 public:
 //----------------------------------------默认成员函数-------------------------------------------
     basic_string() : _rep() {
+        __short s;
+        s._data[0] = value_type();
+        s._size = 0;
+        s._is_long = 0;
+
+        ::new (static_cast<void*>(&_rep._s)) __short(s);
     }
 
     basic_string(const value_type* s, size_type n) {
-        if(n > __min_cap) {
+        if(n >= __min_cap) {
             __long l;
             l._data = allocator_traits::allocate(_alloc, n + 1);
             traits_type::copy(l._data, s, n);
             l._size = n;
             l._capacity = n;
             l._is_long = 1;
+            traits_type::assign(l._data[n], value_type());
 
-            ::new(static_cast<size_type>(&_rep._l)) __long(l);
+            ::new(static_cast<void*>(&_rep._l)) __long(l);
         } else {
             __short sh;
             traits_type::copy(sh._data, s, n);
             sh._size = n;
             sh._is_long = 0;
+            traits_type::assign(sh._data[n], value_type());
 
-            ::new(static_cast<size_type>(&_rep._s)) __short(sh);
+            ::new(static_cast<void*>(&_rep._s)) __short(sh);
         }
     }
 
@@ -114,6 +122,7 @@ public:
         } else {
             _rep._s = str._rep._s;
         }
+        return *this;
     }
 
     ~basic_string() {
@@ -185,7 +194,7 @@ public:
 
         __long l;
         l._data = allocator_traits::allocate(_alloc, n + 1);
-        l._size = n;
+        l._size = size();
         l._capacity = n;
         l._is_long = 1;
 
@@ -225,6 +234,7 @@ public:
             traits_type::copy(s._data, _rep._l._data, size() + 1);
             allocator_traits::deallocate(_alloc, _rep._l._data, _rep._l._capacity + 1);
             ::new (static_cast<void*>(&_rep._s)) __short(s);
+            return;
         }
 
         if(size() == capacity())
@@ -248,7 +258,7 @@ public:
         return *(data() + pos);
     }
 
-    const_iterator operator[](size_type pos) const {
+    const_reference operator[](size_type pos) const {
         if(pos > size())
             assert(0);
         return *(data() + pos);
@@ -279,21 +289,21 @@ public:
     }
 
     basic_string& operator+=(const basic_string& str) {
-        append(str);
+        return append(str);
     }
 
     basic_string& operator+=(const value_type* s) {
-        append(s);
+        return append(s);
     }
 
     basic_string& append(const basic_string& str) {
-        append(str.data(), str.size());
+        return append(str.data(), str.size());
     }
 
     basic_string& append(const basic_string& str, size_type pos, size_type len) {
         if(pos > size())
             assert(0);
-        return append(str.data() + pos, len < size() - pos ? len : size() - pos);
+        return append(str.data() + pos, len < str.size() - pos ? len : str.size() - pos);
     }
 
     basic_string& append(const value_type* s) {
@@ -348,7 +358,7 @@ public:
     basic_string& assign(const basic_string& str, size_type pos, size_type len) {
         if(pos > str.size())
             assert(0);
-        return assign(str.data() + pos, len < size() - pos ? len : size() - pos);
+        return assign(str.data() + pos, len < str.size() - pos ? len : str.size() - pos);
     }
 
     basic_string& assign(const value_type* s) {
@@ -385,7 +395,7 @@ public:
     basic_string& insert(size_type pos, const basic_string& str, size_type subpos, size_type len) {
         if(subpos > str.size())
             assert(0);
-        return insert(pos, str.data() + subpos, len < size() - subpos ? len : size() - subpos);
+        return insert(pos, str.data() + subpos, len < str.size() - subpos ? len : str.size() - subpos);
     }
 
     basic_string& insert(size_type pos, const value_type* s) {
@@ -428,6 +438,7 @@ public:
 
         if(sz == pos + len) {
             traits_type::assign(p[pos], value_type());
+            _set_size(pos);
             return *this;
         }
 
@@ -443,7 +454,7 @@ public:
     basic_string& replace(size_type pos, size_type len, const basic_string& str, size_type subpos, size_type sublen) {
         if(subpos > str.size())
             assert(0);
-        return replace(pos, len, str.data() + subpos, sublen < size() - subpos ? sublen : size() - subpos);
+        return replace(pos, len, str.data() + subpos, sublen < str.size() - subpos ? sublen : str.size() - subpos);
     }
 
     basic_string& replace(size_type pos, size_type len, const value_type* s) {
@@ -491,7 +502,11 @@ public:
         return _get_pointer();
     }
 
-    const value_type* data() {
+    value_type* data() {
+        return _get_pointer();
+    }
+
+    const value_type* data() const {
         return _get_pointer();
     }
 
@@ -517,9 +532,9 @@ public:
         if(s == nullptr)
             assert(0);
 
-        const pointer p = data();
+        const_pointer p = data();
         pointer cur = p + pos;
-        const pointer last = cur + n;
+        const_pointer last = p + sz;
         const value_type first = s[0];
 
         while(cur <= last) {
@@ -539,12 +554,12 @@ public:
 
     size_type find(value_type c, size_type pos = 0) const {
         const size_type sz = size();
-        const pointer p = data();
+        const_pointer p = data();
 
         if(pos > sz)
             return npos;
 
-        const pointer result = traits_type::find(p + pos, sz - pos, c);
+        const_pointer result = traits_type::find(p + pos, sz - pos, c);
         
         if(result == nullptr)
             return npos;
@@ -575,7 +590,7 @@ public:
         if(s == nullptr)
             assert(0);
 
-        const pointer p = data();
+        const_pointer p = data();
 
         while(1) {
             if(traits_type::compare(p + pos, s, n) == 0)
@@ -590,9 +605,9 @@ public:
         return npos;
     }
 
-    size_type rfind(value_type c, size_type pos = 0) const {
+    size_type rfind(value_type c, size_type pos = npos) const {
         const size_type sz = size();
-        const pointer p = data();
+        const_pointer p = data();
 
         if(sz == 0)
             return npos;
@@ -632,7 +647,7 @@ public:
         if(s == nullptr)
             assert(0);
 
-        const pointer p = data();
+        const_pointer p = data();
         for(size_type i = pos; i < sz; i++) {
             // 在目标合集s中寻找当前字符p[i]
             if(traits_type::find(s, n, p[i]) != nullptr)
@@ -665,7 +680,7 @@ public:
     }
 
     int compare(size_type pos, size_type len, const basic_string& str, size_type subpos, size_type sublen) const {
-        return compare(pos, len, str.substr(subpos, sublen), sublen);
+        return compare(pos, len, str.substr(subpos, sublen).c_str(), sublen);
     }
 
     int compare(size_type pos, size_type len, const value_type* s) const {
@@ -699,7 +714,9 @@ public:
     }
 
     friend basic_string operator+(const basic_string& lstr, const basic_string& rstr) {
-        return lstr.append(rstr);
+        basic_string tmp(lstr);
+        tmp.append(rstr);
+        return tmp;
     }
 
 private:
@@ -714,7 +731,7 @@ private:
     }
 
     bool _is_long() const {
-        const unsigned char* bytes = reinterpret_cast<const unsigned char*>(_rep);
+        const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&_rep);
         return (bytes[sizeof(__rep) - 1] & 0x80) != 0;
     }
 
@@ -727,6 +744,14 @@ private:
     }
 
     pointer _get_pointer() {
+        if(_is_long()) {
+            return _rep._l._data;
+        } else {
+            return _rep._s._data;
+        }
+    }
+
+    const_pointer _get_pointer() const {
         if(_is_long()) {
             return _rep._l._data;
         } else {
@@ -752,9 +777,9 @@ private:
         const size_type old_is_long = _is_long();
         pointer old_data = data();
 
-        size_type new_sz = old_sz - n_del + n_add;
-        if(new_sz > max_size())
+        if(old_sz - n_del + n_add > max_size())
             assert(0);
+        size_type new_sz = old_sz - n_del + n_add;
 
         size_type new_cap = _recommend(new_sz);
         pointer new_data = allocator_traits::allocate(_alloc, new_cap + 1);
