@@ -80,9 +80,24 @@ public:
     basic_string() : _rep() {
     }
 
-    //todo
     basic_string(const value_type* s, size_type n) {
+        if(n > __min_cap) {
+            __long l;
+            l._data = allocator_traits::allocate(_alloc, n + 1);
+            traits_type::copy(l._data, s, n);
+            l._size = n;
+            l._capacity = n;
+            l._is_long = 1;
 
+            ::new(static_cast<size_type>(&_rep._l)) __long(l);
+        } else {
+            __short sh;
+            traits_type::copy(sh._data, s, n);
+            sh._size = n;
+            sh._is_long = 0;
+
+            ::new(static_cast<size_type>(&_rep._s)) __short(sh);
+        }
     }
 
     basic_string(const basic_string& str) {
@@ -150,7 +165,6 @@ public:
     void resize(size_type n, value_type c) {
         size_type sz = size();
         if(n > sz) {
-            //todo
             append(n - sz, c);
         } else {
             // todo
@@ -302,6 +316,28 @@ public:
         sz += n;
         _set_size(sz);
         traits_type::assign(p[sz], value_type());
+        return *this;
+    }
+
+    basic_string& append(size_type n, value_type c) {
+        if(n == 0)
+            return *this;
+
+        const size_type sz = size();
+        const size_type cap = capacity();
+
+        if(n > max_size() - sz)
+            assert(0);
+
+        size_type new_sz = sz + n;
+        if(new_sz > cap)
+            reserve(_recommend(new_sz));
+
+        pointer p = data();
+        traits_type::assign(p + sz, n, c);
+        traits_type::assign(p[new_sz], value_type());
+
+        _set_size(new_sz);
         return *this;
     }
 
@@ -482,7 +518,7 @@ public:
             assert(0);
 
         const pointer p = data();
-        const pointer cur = p + pos;
+        pointer cur = p + pos;
         const pointer last = cur + n;
         const value_type first = s[0];
 
@@ -645,10 +681,26 @@ public:
     }
 
     int compare(size_type pos, size_type len, const value_type* s, size_type n) const {
+        const size_type sz = size();
 
+        if(n == 0 || s == nullptr || pos > sz || n == npos)
+            assert(0);
+
+        size_type rlen = len < sz - pos ? len : sz - pos;
+        int result = traits_type::compare(data() + pos, s, rlen < n ? rlen : n);
+        if(result == 0) {
+            if(rlen < n)
+                return -1;
+            else if(rlen > n)
+                return 1;
+        }
+
+        return result;
     }
 
-    operator+();
+    friend basic_string operator+(const basic_string& lstr, const basic_string& rstr) {
+        return lstr.append(rstr);
+    }
 
 private:
     void _init(const value_type* c, size_type n) {
