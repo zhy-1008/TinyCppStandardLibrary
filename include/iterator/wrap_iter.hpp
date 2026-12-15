@@ -47,6 +47,10 @@ public:
         return _iter == other._iter;
     }
 
+    bool operator!=(const wrap_iter& other) const {
+        return !(_iter == other._iter);
+    }
+
     iterator_type base() const {
         return _iter;
     }

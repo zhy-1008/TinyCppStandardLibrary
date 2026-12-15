@@ -1,6 +1,7 @@
 #ifndef __BASIC_STRING_H_
 #define __BASIC_STRING_H_
 
+#include <new>
 #include <limits>
 #include <cassert>
 #include <climits>
@@ -78,12 +79,7 @@ private:
 public:
 //----------------------------------------默认成员函数-------------------------------------------
     basic_string() : _rep() {
-        __short s;
-        s._data[0] = value_type();
-        s._size = 0;
-        s._is_long = 0;
-
-        ::new (static_cast<void*>(&_rep._s)) __short(s);
+        ::new (static_cast<void*>(&_rep._s)) __short{};
     }
 
     basic_string(const value_type* s, size_type n) {
@@ -116,13 +112,24 @@ public:
         }
     }
 
-    basic_string& operator=(const basic_string& str) {
+    basic_string(basic_string&& str) {
         if(str._is_long()) {
             _init(str.data(), str.size());
         } else {
             _rep._s = str._rep._s;
         }
-        return *this;
+    }
+
+    basic_string& operator=(const basic_string& str) {
+        if(this == &str)
+            return *this;
+        return assign(str.data(), str.size());
+    }
+
+    basic_string& operator=(basic_string&& str) {
+        if(this == &str)
+            return *this;
+        return assign(str.data(), str.size());
     }
 
     ~basic_string() {
@@ -467,13 +474,12 @@ public:
 
         size_type cap = capacity();
         size_type sz = size();
-        len = len < sz - pos ? len : sz - pos;
-
-        if(n == 0)
-            return erase(pos, len);
-
         if(pos > sz)
             assert(0);
+
+        len = len < sz - pos ? len : sz - pos;
+        if(n == 0)
+            return erase(pos, len);
 
         if(cap - sz + len < n) {
             _grow_by_and_replace(pos, len, s, n);
@@ -534,7 +540,7 @@ public:
 
         const_pointer p = data();
         pointer cur = p + pos;
-        const_pointer last = p + sz;
+        const_pointer last = p + sz - n;
         const value_type first = s[0];
 
         while(cur <= last) {
@@ -612,6 +618,7 @@ public:
         if(sz == 0)
             return npos;
 
+        pos = pos < sz ? pos : sz;
         while(1) {
             if(traits_type::eq(p[pos], c))
                 return pos;
@@ -663,7 +670,6 @@ public:
 
     basic_string substr(size_type pos = 0, size_type len = npos) const {
         const size_type sz = size();
-        pointer p = data();
         if(pos > sz)
             assert(0);
 
@@ -680,7 +686,11 @@ public:
     }
 
     int compare(size_type pos, size_type len, const basic_string& str, size_type subpos, size_type sublen) const {
-        return compare(pos, len, str.substr(subpos, sublen).c_str(), sublen);
+        if(subpos > str.size())
+            assert(0);
+
+        size_type count = sublen < str.size() - subpos;
+        return compare(pos, len, str.data() + subpos, count);
     }
 
     int compare(size_type pos, size_type len, const value_type* s) const {
@@ -777,10 +787,12 @@ private:
         const size_type old_is_long = _is_long();
         pointer old_data = data();
 
+        if(pos > old_sz || n_del > old_sz - pos)
+            assert(0);
         if(old_sz - n_del + n_add > max_size())
             assert(0);
-        size_type new_sz = old_sz - n_del + n_add;
 
+        size_type new_sz = old_sz - n_del + n_add;
         size_type new_cap = _recommend(new_sz);
         pointer new_data = allocator_traits::allocate(_alloc, new_cap + 1);
 
@@ -802,6 +814,9 @@ private:
     }
 
 };
+
+template<class CharT, class Traits, class Alloc>
+const typename basic_string<CharT, Traits, Alloc>::size_type basic_string<CharT, Traits, Alloc>::npos;
 
 }
 

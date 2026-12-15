@@ -1,6 +1,7 @@
 #ifndef __ALLOCATOR_TRAITS_H_
 #define __ALLOCATOR_TRAITS_H_
 
+#include <new>
 #include "memory/allocator.hpp"
 #include "utility/forward.hpp"
 

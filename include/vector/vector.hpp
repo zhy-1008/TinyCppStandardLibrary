@@ -56,34 +56,38 @@ public:
         _end = _begin;
         _capacity = _begin + other.size();
 
-        for(size_type i = 0; _end != _capacity; ++_end) {
-            _end = other._begin + i;
-            i++;
+        try {
+            for(size_type i = 0; i <= other.size(); ++i) {
+                allocator_traits::construct(_alloc, _end, other._begin[i]);
+                ++_end;
+            }
+        } catch (...) {
+            clear();
+            allocator_traits::deallocate(_alloc, _begin, _capacity - _begin);
         }
     }
 
-    vector(vector&& other) : _alloc(allocator_type()) {
-        _begin = allocator_traits::allocate(_alloc, other.size());
-        _end = _begin;
-        _capacity = _begin + other.size();
-
-        for(size_type i = 0; _end != _capacity; ++_end) {
-            _end = ::mystd::move(other._begin + i);
-            i++;
-        }
+    vector(vector&& other) : _begin(other._begin), _end(other._end), _capacity(other._capacity), _alloc(allocator_type()) {
+        other._begin = other._end = other._capacity = nullptr;
     }
 
     vector& operator=(const vector& other) {
-        if(*this == other)
+        if(this == &other)
             return *this;
 
+        allocator_traits::deallocate(_alloc, _begin, _capacity - _begin);
         _begin = allocator_traits::allocate(_alloc, other.size());
         _end = _begin;
         _capacity = _begin + other.size();
 
-        for(size_type i = 0; _end != _capacity; ++_end) {
-            _end = other._begin + i;
-            i++;
+        try {
+            for(size_type i = 0; i <= other.size(); ++i) {
+                allocator_traits::construct(_alloc, _end, other._begin[i]);
+                ++_end;
+            }
+        } catch (...) {
+            clear();
+            allocator_traits::deallocate(_alloc, _begin, _capacity - _begin);
         }
         return *this;
     }
